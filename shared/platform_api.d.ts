@@ -67,6 +67,8 @@ export interface IPlatformAPI {
 
   // 在系统文件管理器中打开文件夹
   async locateFolder(folderPath: string): void;
+
+  async moveDir(sourcePath: string, targetDir: string): Promise<boolean>;
 }
 
 type CliArgs = {

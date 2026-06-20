@@ -67,27 +67,30 @@ export const ElectronAPI: IPlatformAPI = {
       throw new Error("Method not implemented.");
     }
   },
-  exists: function (path: string): Promise<boolean> {
-    throw new Error("Function not implemented.");
+  async exists(path: string): Promise<boolean> {
+    return await window.__ElectronAPI__.exists(path);
   },
-  openInBrowser: function (url: string): Promise<void> {
-    throw new Error("Function not implemented.");
+  async openInBrowser(url: string): Promise<void> {
+    return await window.__ElectronAPI__.openInBrowser(url);
   },
   os: {
-    readCliArgs: function (): Promise<CliArgs> {
-      throw new Error("Function not implemented.");
+    async readCliArgs(): Promise<CliArgs> {
+      return await window.__ElectronAPI__.os.readCliArgs();
     },
-    setAsDefaultOpenApp: function (): Promise<boolean> {
-      throw new Error("Function not implemented.");
+    async setAsDefaultOpenApp(): Promise<boolean> {
+      return await window.__ElectronAPI__.os.setAsDefaultOpenApp();
     }
   },
-  copyFile: function (source: string, dest: string): Promise<boolean> {
-    throw new Error("Function not implemented.");
+  async copyFile(source: string, dest: string): Promise<boolean> {
+    return await window.__ElectronAPI__.copyFile(source, dest);
   },
-  locateFile: function (filePath: string): void {
-    throw new Error("Function not implemented.");
+  async locateFile(filePath: string): Promise<void> {
+    return await window.__ElectronAPI__.locateFile(filePath);
   },
-  locateFolder: function (folderPath: string): void {
-    throw new Error("Function not implemented.");
+  async locateFolder(folderPath: string): Promise<void> {
+    return await window.__ElectronAPI__.locateFolder(folderPath);
+  },
+  async moveDir(sourcePath: string, targetDir: string): Promise<boolean> {
+    return await window.__ElectronAPI__.moveDir(sourcePath, targetDir);
   }
 }

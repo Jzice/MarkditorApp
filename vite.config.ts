@@ -3,12 +3,58 @@
 
 
 import { rmSync } from 'node:fs'
+import fs from 'node:fs'
 import path from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig, Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import electron from 'vite-plugin-electron'
 import renderer from 'vite-plugin-electron-renderer'
 import pkg from './package.json'
+
+const vditorDir = path.resolve(__dirname, 'node_modules/vditor')
+const vditorDistDir = vditorDir
+const MIME_TYPES: Record<string, string> = {
+  '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf', '.json': 'application/json', '.html': 'text/html',
+}
+
+function copyDirSync(src: string, dest: string) {
+  if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true })
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name)
+    const d = path.join(dest, entry.name)
+    entry.isDirectory() ? copyDirSync(s, d) : fs.copyFileSync(s, d)
+  }
+}
+
+/**
+ * Serves Vditor's static assets at /lib path (matching cdn: "./lib" in Editor.tsx).
+ * Dev: serves from node_modules via middleware. Build: copies dist/ to output.
+ */
+function vditorAssetsPlugin(): Plugin {
+  return {
+    name: 'vditor-assets',
+    configureServer(server) {
+      server.middlewares.use('/lib', (req, res, next) => {
+        const url = req.url || '/'
+        const filePath = path.join(vditorDistDir, url)
+        if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+          const ext = path.extname(filePath)
+          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' })
+          res.end(fs.readFileSync(filePath))
+        } else {
+          next()
+        }
+      })
+    },
+    closeBundle() {
+      const outDir = path.resolve(__dirname, 'dist/lib')
+      copyDirSync(vditorDistDir, outDir)
+      console.log('[vditor-assets] Copied vditor dist to dist/lib/')
+    },
+  }
+}
 
 // https://vitejs.dev/config/
 /** @type {import('vite').UserConfig} */
@@ -28,6 +74,7 @@ export default defineConfig(({ command }) => {
     },
     plugins: [
       react(),
+      vditorAssetsPlugin(),
       electron([
         {
           // Main-Process entry file of the Electron App.

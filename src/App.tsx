@@ -14,6 +14,7 @@ import { PlatformAPI } from "@/ipc";
 import { openFile, setRootDir } from "@/store/directory";
 import { initDirectoryOpenListener } from "@/store/preference";
 import { getParentDirectory } from "./utils/path";
+import { toast } from "sonner";
 
 async function onAppLaunch() {
   const pathArg = (await PlatformAPI.os.readCliArgs()).source
@@ -30,6 +31,7 @@ let unlistenDirOpen: () => void | undefined
 // After DOM is ready
 async function onAppReady() {
   registerListeners()
+  setupDragDropHandlers()
 }
 
 function onAppExit() {
@@ -42,6 +44,49 @@ function registerListeners(): void {
 
 function unregisterListeners(): void {
   unlistenDirOpen?.()
+}
+
+function setupDragDropHandlers(): void {
+  const appElement = document.querySelector('.app-container')
+  
+  if (!appElement) return
+
+  appElement.addEventListener('dragover', (e: Event) => {
+    e.preventDefault()
+    const dragEvent = e as DragEvent
+    dragEvent.dataTransfer!.dropEffect = 'move'
+  })
+
+  appElement.addEventListener('drop', (e: Event) => {
+    e.preventDefault()
+    const dragEvent = e as DragEvent
+    
+    const dragData = dragEvent.dataTransfer?.getData('text/plain')
+    if (!dragData) return
+    
+    try {
+      const { path: sourcePath, type: sourceType } = JSON.parse(dragData)
+      
+      // Check if dropped on a directory panel
+      const targetElement = e.target as HTMLElement
+      if (targetElement.closest('.directory-panel')) {
+        const directoryPath = targetElement.closest('.directory-item')?.getAttribute('data-path')
+        
+        if (directoryPath && sourcePath !== directoryPath && sourceType === 'dir') {
+          PlatformAPI.moveDir(sourcePath, directoryPath).then(success => {
+            if (success) {
+              toast.success('目录移动成功')
+            } else {
+              toast.error('目录移动失败')
+            }
+          })
+        }
+      }
+    } catch (error) {
+      console.error('Drag and drop error:', error)
+      toast.error('目录移动失败')
+    }
+  })
 }
 
 export function ThemedApp() {

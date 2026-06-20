@@ -34,15 +34,29 @@ const HistoryItems = () => {
     })
   }
 
-  function handleOpenFile(file: string) {
+  async function handleOpenFile(file: string) {
     dialogActions.showUnsaveAlertIfNeeded({
-      doNext: () => setFileByPath(file)
+      doNext: async () => {
+        try {
+          await setFileByPath(file)
+        } catch (e) {
+          console.error("Failed to open file:", file, e)
+          toast.error("无法打开文件：" + file)
+        }
+      }
     })
   }
 
-  function handleOpenFolder(folder: string) {
+  async function handleOpenFolder(folder: string) {
     dialogActions.showUnsaveAlertIfNeeded({
-      doNext: () => setRootDirByPath(folder)
+      doNext: async () => {
+        try {
+          await setRootDirByPath(folder)
+        } catch (e) {
+          console.error("Failed to open folder:", folder, e)
+          toast.error("无法打开目录：" + folder)
+        }
+      }
     })
   }
 

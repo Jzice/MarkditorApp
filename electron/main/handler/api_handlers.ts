@@ -1,8 +1,8 @@
 import { CliArgs, IPlatformAPI } from "shared/platform_api";
 import { closeWindow, minimizeWindow, openDevTools, setMainWindowName, toggleMaximizeWindow } from "../main_window";
 import fs from "fs"
-import { dialog } from "electron";
-import { getChildrenDirectories, getFileNameFromPath } from "../utils/directoryUtils";
+import { dialog, shell } from "electron";
+import { getChildrenDirectories, getFileNameFromPath, moveDirectory } from "../utils/directoryUtils";
 
 export const apiHandlers: IPlatformAPI = {
   async selectFile(): Promise<DirectoryEntity | undefined> {
@@ -76,14 +76,12 @@ export const apiHandlers: IPlatformAPI = {
   // File Operation
   ///////////////////////////////////
   async readFile(path: string): Promise<string | undefined> {
-    return new Promise<string>((resolve, reject) => {
-      try {
-        const res = fs.readFileSync(path, 'utf8');
-        resolve(res);
-      } catch (error) {
-        reject("cannot read file from: " + path);
-      }
-    });
+    try {
+      return fs.readFileSync(path, 'utf8');
+    } catch (error) {
+      console.error("cannot read file from: " + path, error);
+      return undefined;
+    }
   },
 
   createFile: function (path: string): Promise<boolean> {
@@ -168,27 +166,48 @@ export const apiHandlers: IPlatformAPI = {
   },
 
   exists: async function (path: string): Promise<boolean> {
-    throw new Error("Method not implemented.");
+    try {
+      return fs.existsSync(path);
+    } catch {
+      return false;
+    }
   },
 
   openInBrowser: async function (url: string): Promise<void> {
-    throw new Error("Method not implemented.");
+    shell.openExternal(url);
   },
   os: {
     readCliArgs: function (): Promise<CliArgs> {
-      throw new Error("Function not implemented.");
+      // process.argv: [electron.exe, path-to-this-script, ...user-args]
+      // User args start from index 2 (electron) or 1 (already parsed by second-instance)
+      const userArgs = process.argv.slice(
+        process.argv.length > 1 && process.argv[0].endsWith('electron.exe') ? 2 : 1
+      );
+      return Promise.resolve({ source: userArgs[0] });
     },
     setAsDefaultOpenApp: function (): Promise<boolean> {
-      throw new Error("Function not implemented.");
+      // TODO: Implement file association registration
+      console.warn("setAsDefaultOpenApp not implemented for Electron");
+      return Promise.resolve(false);
     }
   },
   copyFile: function (source: string, dest: string): Promise<boolean> {
-    throw new Error("Function not implemented.");
+    try {
+      fs.copyFileSync(source, dest);
+      return Promise.resolve(true);
+    } catch (error) {
+      console.error("copyFile failed:", error);
+      return Promise.resolve(false);
+    }
   },
   locateFile: function (filePath: string): void {
-    throw new Error("Function not implemented.");
+    shell.showItemInFolder(filePath);
   },
   locateFolder: function (folderPath: string): void {
-    throw new Error("Function not implemented.");
+    shell.openPath(folderPath);
+  },
+
+  moveDir: async function (sourcePath: string, targetDir: string): Promise<boolean> {
+    return moveDirectory(sourcePath, targetDir);
   }
 }

@@ -249,4 +249,22 @@ export const TauriAPI: IPlatformAPI = {
     command.execute();
   },
 
+  async moveDir(sourcePath: string, targetDir: string): Promise<boolean> {
+    try {
+      const sourceName = getNameFromPath(sourcePath);
+      const separator = targetDir.endsWith('/') || targetDir.endsWith('\\') ? '' : '/';
+      const targetPath = targetDir + separator + sourceName;
+
+      const targetExists = await exists(targetPath);
+      if (targetExists) {
+        return false;
+      }
+      // Use the same rename approach as renameDir (works for both files and dirs in Tauri)
+      await invoke("rename_dir", { oldPath: sourcePath, newPath: targetPath });
+      return true;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  }
 }
